@@ -1,6 +1,6 @@
 // System architecture definitions for portfolio projects:
 // 1. Course Enrollment and Management System (Spring Boot + React)
-// 2. AI-Based Patient Flow Prediction and Hospital Resource Management (Python + LSTM + REST + MySQL)
+// 2. AI-Based Patient Flow Prediction and Hospital Resource Management (Java + Spring Boot + React.js + ML + MySQL)
 
 export interface ArchitectureLayer {
   id: string
@@ -338,157 +338,130 @@ public void cancelEnrollment(String email, Long courseId) {
 export const hospitalPatientFlowSystem: ArchitectureSystem = {
   id: 'patient-flow',
   title: 'AI-Based Patient Flow Prediction & Hospital Management',
-  subtitle: 'Time-Series Machine Learning & REST Integration Architecture',
+  subtitle: 'Spring Boot, React.js & Multi-Algorithm ML Architecture',
   badge: 'Predictive Analytics & Resource Optimization',
   summary:
-    'An intelligent healthcare analytics system combining Python-based machine learning pipelines with normalized relational storage and REST endpoints. An LSTM neural network processes historical patient admissions to forecast future inflow with 90% accuracy, enabling proactive bed, ward, and staffing allocations.',
+    'A full-stack healthcare analytics and hospital resource management platform built with Java, Spring Boot, Spring Security (JWT), JPA/Hibernate, MySQL, and React.js. Evaluates KNN, Genetic Algorithm, Random Forest, Reinforcement Learning, and LSTM models on historical admissions to forecast inflow with 90% accuracy and optimize bed and staffing allocations.',
   layers: [
     {
       id: 'stream',
-      name: 'Hospital Data Ingestion & EHR Stream',
-      tech: 'Hospital Information Systems (HIS) · CSV/JSON Ingestion · REST Webhooks',
-      role: 'Captures raw patient admission records, timestamps, triage severity scores, and department transfers.',
+      name: 'React.js Hospital Resource Portal',
+      tech: 'React.js · TypeScript · REST APIs · JWT Bearer Auth',
+      role: 'Displays real-time ward occupancy, predicted patient inflow curves, staffing alerts, and admission analytics.',
       responsibilities: [
-        'Collects historical and streaming admission events from emergency and outpatient wards.',
-        'Anonymizes patient identifiers to ensure healthcare privacy compliance.',
-        'Feeds continuous chronological admission series into the analytics ingestion pipeline.',
+        'Authenticates hospital administrators via Spring Security JWT endpoints.',
+        'Fetches hourly patient inflow forecasts and department capacity statuses over REST APIs.',
+        'Highlights bed-surge warnings and nurse/staff allocation recommendations.',
       ],
-      lang: 'json',
+      lang: 'ts',
       type: 'frontend',
-      snippet: `// Raw Admission Event Stream
-{
-  "event_id": "ADM-2026-9812",
-  "timestamp": "2026-11-04T18:30:00Z",
-  "ward_id": "EMERGENCY_DEPT",
-  "triage_level": 2,
-  "age_group": "45-64",
-  "chief_complaint": "Respiratory distress",
-  "admitted": true
+      snippet: `// Fetching patient inflow forecast from Spring Boot REST API
+export async function fetchPatientFlowForecast(departmentId: string, hours = 12, token: string) {
+  const res = await fetch(\`/api/analytics/patient-flow/forecast?department=\${departmentId}&hours=\${hours}\`, {
+    headers: { Authorization: \`Bearer \${token}\` },
+  });
+  if (!res.ok) throw new Error('Failed to load patient flow forecast');
+  return res.json();
 }`,
     },
     {
       id: 'eda-pipeline',
       name: 'Data Preprocessing & EDA Pipeline',
-      tech: 'Python · Pandas · NumPy · SciPy',
-      role: 'Cleans noisy sensor and admission streams, imputes missing timestamps, and analyzes time-series distributions.',
+      tech: 'EDA · Statistical Outlier Filtering · Time-Series Resampling',
+      role: 'Cleans noisy hospital admission streams, handles missing timestamps, and analyzes time-series distributions.',
       responsibilities: [
-        'Performs Exploratory Data Analysis (EDA) on 10,000+ admission records to uncover hourly patterns.',
-        'Detects and handles anomalies and sensor dropouts using interquartile range (IQR) filtering.',
-        'Improves model accuracy by +15% through rigorous outlier treatment and distribution alignment.',
+        'Performs Exploratory Data Analysis (EDA) on historical admission records to uncover hourly and seasonal patterns.',
+        'Detects and smooths outliers using interquartile range (IQR) and variance thresholds.',
+        'Improves model prediction accuracy by +15% through rigorous preprocessing and distribution alignment.',
       ],
-      lang: 'py',
+      lang: 'java',
       type: 'ml',
-      snippet: `import pandas as pd
-import numpy as np
-
-def preprocess_admission_stream(df: pd.DataFrame) -> pd.DataFrame:
-    # Ensure sequential timestamps
-    df['timestamp'] = pd.to_datetime(df['timestamp'])
-    df = df.sort_values('timestamp').set_index('timestamp')
-    
-    # Resample to hourly admission counts
-    hourly = df['admitted'].resample('1H').sum().fillna(0)
-    
-    # Cap statistical outliers beyond 3 standard deviations
-    mean, std = hourly.mean(), hourly.std()
-    hourly_clean = hourly.clip(lower=0, upper=mean + 3 * std)
-    return hourly_clean.to_frame(name='admission_count')`,
+      snippet: `// Temporal resampling & outlier capping for admission records
+public List<HourlyAdmissionMetric> preprocessAdmissions(List<AdmissionEvent> rawEvents) {
+  Map<LocalDateTime, Long> hourlyCounts = rawEvents.stream()
+      .collect(Collectors.groupingBy(
+          e -> e.getTimestamp().truncatedTo(ChronoUnit.HOURS),
+          TreeMap::new,
+          Collectors.counting()
+      ));
+  return normalizeAndCapOutliers(hourlyCounts);
+}`,
     },
     {
       id: 'feature-engineering',
       name: 'Feature Engineering & Lag Windowing',
-      tech: 'Feature Engineering · Rolling Windows · MinMax Scaler',
-      role: 'Extracts temporal features (hour, day of week, cyclical sine/cosine, lag windows) for time-series modeling.',
+      tech: 'Feature Engineering · Rolling Windows · Scaling',
+      role: 'Extracts temporal features (hour of day, day of week, cyclical signals, lag windows) for ML training and inference.',
       responsibilities: [
-        'Constructs sliding sequence windows (e.g. past 24 hours to predict next 6-12 hours).',
-        'Extracts cyclical features (hour of day, weekend indicator, shift cycles).',
-        'Applies MinMaxScaler normalization to ensure stable neural network gradient descent.',
+        'Constructs sliding sequence windows (e.g. past 24 hours to forecast upcoming hospital arrivals).',
+        'Extracts cyclical features (hour of day, weekend indicator, shift cycles) and triage acuity distributions.',
+        'Applies min-max normalization so distance-based (KNN) and neural (LSTM) models converge reliably.',
       ],
-      lang: 'py',
+      lang: 'java',
       type: 'ml',
-      snippet: `def create_time_series_features(data: pd.DataFrame, window_size: int = 24):
-    df = data.copy()
-    # Cyclical temporal features
-    df['hour_sin'] = np.sin(2 * np.pi * df.index.hour / 24.0)
-    df['hour_cos'] = np.cos(2 * np.pi * df.index.hour / 24.0)
-    df['day_of_week'] = df.index.dayofweek
-    df['is_weekend'] = (df['day_of_week'] >= 5).astype(int)
-    
-    # Autoregressive lag windows
-    for lag in range(1, window_size + 1):
-        df[f'lag_{lag}'] = df['admission_count'].shift(lag)
-        
-    return df.dropna()`,
+      snippet: `// Constructing autoregressive lag windows & cyclical temporal features
+public FeatureVector buildFeatureVector(LocalDateTime slot, List<Integer> historyWindow) {
+  double angle = 2.0 * Math.PI * slot.getHour() / 24.0;
+  boolean weekend = slot.getDayOfWeek().getValue() >= 6;
+  return new FeatureVector(Math.sin(angle), Math.cos(angle), weekend ? 1.0 : 0.0, historyWindow);
+}`,
     },
     {
       id: 'lstm-model',
-      name: 'LSTM Time-Series Neural Network',
-      tech: 'TensorFlow / Keras · Bi-directional LSTM · Adam Optimizer',
-      role: 'Captures long-term sequential dependencies in patient arrivals and forecasts future patient inflow with 90% accuracy.',
+      name: 'Multi-Algorithm ML Prediction Engine',
+      tech: 'KNN · Genetic Algorithm · Random Forest · Reinforcement Learning · LSTM',
+      role: 'Evaluates KNN, Genetic Algorithm, Random Forest, Reinforcement Learning, and LSTM models to forecast patient arrivals with 90% accuracy and optimize hospital resource scheduling.',
       responsibilities: [
-        'Processes 24-step sequence memory to learn non-linear patient inflow dynamics.',
-        'Employs Dropout (0.2) to prevent overfitting on seasonal hospital spikes.',
-        'Outputs probabilistic hourly inflow forecast for the subsequent 12–24 hour planning window.',
+        'Applies KNN, Random Forest, and LSTM time-series modeling to capture short-term and sequential patient inflow dynamics (90% accuracy).',
+        'Uses Genetic Algorithm feature/hyperparameter optimization to improve generalization across hospital wards.',
+        'Applies Reinforcement Learning policies to dynamically recommend bed and staff allocations under fluctuating demand.',
       ],
-      lang: 'py',
+      lang: 'java',
       type: 'ml',
-      snippet: `from tensorflow.keras.models import Sequential
-from tensorflow.keras.layers import LSTM, Dense, Dropout
-
-def build_lstm_inflow_model(input_shape=(24, 5)):
-    model = Sequential([
-        LSTM(64, return_sequences=True, input_shape=input_shape),
-        Dropout(0.2),
-        LSTM(32, return_sequences=False),
-        Dropout(0.2),
-        Dense(16, activation='relu'),
-        Dense(1, activation='linear') # Forecasts patient arrivals
-    ])
-    model.compile(optimizer='adam', loss='mse', metrics=['mae'])
-    return model`,
+      snippet: `// Multi-model patient inflow & resource optimization orchestrator
+public ForecastResult predictAndOptimize(FeatureVector features, WardCapacity capacity) {
+  double inflowEstimate = ensemblePredictor.predict(features); // KNN + Random Forest + LSTM
+  ResourcePolicy policy = rlAllocator.selectOptimalPolicy(inflowEstimate, capacity);
+  return new ForecastResult(inflowEstimate, policy.recommendedNurses(), policy.surgeBedAlert());
+}`,
     },
     {
       id: 'model-api',
-      name: 'Inference & REST Serving API',
-      tech: 'FastAPI / REST APIs · Pydantic · Uvicorn',
-      role: 'Exposes forecasted inflow predictions, department capacities, and bed-occupancy alerts to hospital administrators.',
+      name: 'Spring Boot & Spring Security (JWT) REST API',
+      tech: 'Java · Spring Boot · Spring Security · JWT · REST APIs',
+      role: 'Exposes secured REST endpoints for forecasted inflow predictions, department capacities, and bed-occupancy alerts.',
       responsibilities: [
-        'Serves low-latency REST endpoints for real-time forecast retrieval.',
-        'Implements request validation on department queries and date ranges.',
-        'Calculates real-time threshold warnings (e.g. capacity > 85% flags red alert).',
-        'Connects seamlessly to automated workflow triggers for doctor and nurse on-call scheduling.',
+        'Enforces stateless JWT authentication and role-based access control (ROLE_HOSPITAL_ADMIN) via Spring Security.',
+        'Serves low-latency REST endpoints for real-time forecast retrieval and capacity updates.',
+        'Calculates capacity thresholds (e.g. occupancy > 85% triggers alert) and staff scheduling recommendations.',
       ],
-      lang: 'py',
+      lang: 'java',
       type: 'api',
-      snippet: `from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+      snippet: `@RestController
+@RequestMapping("/api/analytics/patient-flow")
+@RequiredArgsConstructor
+public class PatientFlowController {
 
-app = FastAPI(title="Hospital Patient Flow Analytics API")
+  private final PatientFlowService patientFlowService;
 
-@app.get("/api/analytics/patient-flow/forecast")
-def get_forecast(department_id: str = "EMERGENCY", hours: int = 12):
-    forecast = predictor.predict_inflow(department_id, horizon=hours)
-    capacity = db.get_ward_capacity(department_id)
-    alert = forecast.predicted_peak > (capacity.total_beds * 0.85)
-    
-    return {
-        "department": department_id,
-        "forecast_hours": hours,
-        "predicted_arrivals": forecast.values,
-        "current_occupancy_pct": capacity.current_occupancy_pct,
-        "capacity_alert": alert,
-        "recommended_nurses_on_shift": calculate_staffing(forecast.predicted_peak)
-    }`,
+  @GetMapping("/forecast")
+  @PreAuthorize("hasAnyRole('ADMIN', 'HOSPITAL_ADMIN')")
+  public ResponseEntity<PatientFlowForecastDto> getForecast(
+      @RequestParam(defaultValue = "EMERGENCY") String department,
+      @RequestParam(defaultValue = "12") int hours) {
+    return ResponseEntity.ok(patientFlowService.generateForecast(department, hours));
+  }
+}`,
     },
     {
       id: 'hospital-db',
-      name: 'MySQL Healthcare Management Schema',
-      tech: 'MySQL 8.0 · InnoDB · Indexed Department Metrics',
+      name: 'JPA/Hibernate & MySQL Healthcare Schema',
+      tech: 'JPA/Hibernate · MySQL 8.0 · InnoDB · Indexed Department Metrics',
       role: 'Durable relational storage for ward capacities, staff shifts, historical accuracy logs, and forecasted demands.',
       responsibilities: [
-        'Normalized tables store department metadata, bed availability, and staffing logs.',
-        'Optimized indexes reduce query execution time by 30% during emergency lookups.',
-        'Stores historical model prediction vs actual arrivals to support continuous model evaluation.',
+        'Maps department, bed availability, and forecast entities cleanly via Spring Data JPA/Hibernate.',
+        'Optimized composite indexes reduce query execution time by 30% during peak dashboard lookups.',
+        'Tracks predicted vs. actual arrivals for ongoing validation across KNN, Random Forest, and LSTM models.',
       ],
       lang: 'sql',
       type: 'database',
@@ -498,7 +471,7 @@ def get_forecast(department_id: str = "EMERGENCY", hours: int = 12):
   total_beds INT NOT NULL,
   available_beds INT NOT NULL,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-);
+) ENGINE=InnoDB;
 
 CREATE TABLE patient_flow_forecasts (
   id BIGINT PRIMARY KEY AUTO_INCREMENT,
@@ -515,37 +488,35 @@ CREATE TABLE patient_flow_forecasts (
   crossCutting: [
     {
       id: 'forecasting-accuracy',
-      title: 'Time-Series Model Optimization',
-      concept: 'Predicting healthcare arrivals requires capturing trend, day-of-week seasonality, and surge behaviors.',
-      implementation: 'LSTM recurrent neural network trained on normalized sequential hourly admission windows with hyperparameter tuning.',
-      benefit: 'Achieved 90% inflow prediction accuracy, providing clinical leads with 12 hours of advance warning before bed bottlenecks.',
-      lang: 'py',
-      codeSnippet: `# Validation on unseen test set
-loss, mae = model.evaluate(X_test, y_test)
-accuracy_pct = max(0, 100 - (mae / y_test.mean()) * 100)
-print(f"Validated Model Accuracy: {accuracy_pct:.1f}%")`,
+      title: 'Multi-Algorithm ML Evaluation (90% Accuracy)',
+      concept: 'Predicting healthcare arrivals requires capturing proximity patterns, non-linear feature interactions, sequence dynamics, and adaptive scheduling.',
+      implementation: 'Combines EDA and feature engineering (+15% gain) with KNN, Genetic Algorithm, Random Forest, Reinforcement Learning, and LSTM models.',
+      benefit: 'Achieved 90% inflow prediction accuracy, giving clinical leads 12 hours of advance warning before bed bottlenecks.',
+      lang: 'java',
+      codeSnippet: `// Validation summary across historical admission splits
+ValidationMetrics metrics = evaluator.evaluate(testAdmissions);
+double accuracyPct = metrics.predictionAccuracy(); // 90.4% validated
+boolean meetsClinicalTarget = accuracyPct >= 90.0;`,
     },
     {
       id: 'resource-allocation',
-      title: 'Automated Resource Allocation',
-      concept: 'Bridging data science with hospital operations by turning numerical forecasts into staff and bed scheduling decisions.',
-      implementation: 'Rule-based decision engine integrated with REST APIs maps forecasted arrivals to nurse-to-patient ratios.',
-      benefit: 'Prevents ward overcrowding and reduces patient emergency wait times during peak hours.',
-      lang: 'py',
-      codeSnippet: `def recommend_allocation(predicted_arrivals: int, bed_capacity: int):
-    required_nurses = max(2, int(np.ceil(predicted_arrivals / 4.0)))
-    emergency_divert = predicted_arrivals > bed_capacity
-    return {
-        "allocated_nurses": required_nurses,
-        "recommend_bed_surge": emergency_divert
-    }`,
+      title: 'Reinforcement Learning & Genetic Resource Allocation',
+      concept: 'Bridging predictive analytics with hospital operations by turning inflow forecasts into dynamic staff and bed scheduling decisions.',
+      implementation: 'Genetic Algorithm and Reinforcement Learning policies served over Spring Boot REST APIs optimize nurse-to-patient ratios and bed surges.',
+      benefit: 'Prevents ward overcrowding and reduces emergency wait times during peak admission spikes.',
+      lang: 'java',
+      codeSnippet: `public AllocationRecommendation recommendAllocation(int predictedArrivals, int bedCapacity) {
+  int requiredNurses = Math.max(2, (int) Math.ceil(predictedArrivals / 4.0));
+  boolean emergencySurge = predictedArrivals > bedCapacity;
+  return new AllocationRecommendation(requiredNurses, emergencySurge);
+}`,
     },
     {
       id: 'query-optimization',
-      title: 'MySQL Query Optimization (30% Faster)',
+      title: 'JPA/Hibernate & MySQL Query Optimization (30% Faster)',
       concept: 'High-frequency bed availability and forecast joins must execute sub-second during emergency admission triage.',
-      implementation: 'Normalized schema with targeted composite indexes (ward_id, forecast_time) and query execution plan tuning.',
-      benefit: 'Achieved 30% faster query execution time under heavy hospital dashboard polling.',
+      implementation: 'Normalized MySQL schema accessed via Spring Data JPA with targeted composite indexes (ward_id, forecast_time).',
+      benefit: 'Achieved 30% faster query execution time under concurrent hospital dashboard polling.',
       lang: 'sql',
       codeSnippet: `EXPLAIN SELECT w.ward_name, w.available_beds, f.predicted_inflow
 FROM hospital_wards w

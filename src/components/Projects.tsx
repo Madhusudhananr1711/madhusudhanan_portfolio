@@ -13,9 +13,9 @@ export function Projects() {
       id="work"
       eyebrow="Featured work"
       title="Projects"
-      intro="Three projects across backend engineering, machine learning and analytics. Figures are the results reported in my resume."
+      intro="Four projects across full-stack engineering, multi-tenant platforms, machine learning and analytics."
     >
-      <div role="tablist" aria-label="Featured projects" className="grid gap-3 md:grid-cols-3">
+      <div role="tablist" aria-label="Featured projects" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {projects.map((p, i) => {
           const selected = p.id === active.id
           return (

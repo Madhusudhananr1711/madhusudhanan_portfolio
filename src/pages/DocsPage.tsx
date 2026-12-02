@@ -108,8 +108,8 @@ export function DocsPage() {
             API Documentation & Reference
           </h1>
           <p className="mt-4 max-w-3xl text-lg text-white/80 leading-relaxed">
-            Detailed API contracts for both the Spring Boot Course Enrollment service and the Python
-            Patient-Flow time-series endpoints, including request parameter schemas, required role authorities, and JSON response contracts.
+            Detailed API contracts for both the Spring Boot Course Enrollment service and the Patient-Flow Analytics endpoints,
+            including request parameter schemas, required role authorities, and JSON response contracts.
           </p>
 
           {/* Action Toolbar */}

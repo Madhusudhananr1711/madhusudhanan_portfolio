@@ -122,7 +122,7 @@ export function ArchitecturePage() {
                   : 'bg-white/5 text-white/80 hover:bg-white/10 hover:text-white'
               }`}
             >
-              <Code size={16} /> Hospital Patient Flow System (Python + LSTM + REST + MySQL)
+              <Code size={16} /> Hospital Patient Flow System (Spring Boot + React.js + ML + MySQL)
             </button>
           </div>
         </div>
